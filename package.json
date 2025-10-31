@@ -1,0 +1,24 @@
+{
+  "name": "aframe-webxr-ar",
+  "version": "1.0.0",
+  "description": "A WebXR AR framework library for A-Frame with minimal integration",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "aframe",
+    "webxr",
+    "ar",
+    "augmented-reality",
+    "immersive-ar"
+  ],
+  "author": "",
+  "license": "MIT",
+  "peerDependencies": {
+    "aframe": "^1.4.0"
+  },
+  "devDependencies": {
+    "aframe": "^1.4.0"
+  }
+}

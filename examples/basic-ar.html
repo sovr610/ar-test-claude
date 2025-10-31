@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>A-Frame WebXR AR - Basic Example</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Basic WebXR AR example using A-Frame">
+
+  <!-- A-Frame library -->
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
+  <!-- WebXR AR Library -->
+  <script src="../src/aframe-webxr-ar.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+    }
+
+    #ar-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    #ar-ui {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .ar-button {
+      padding: 15px 30px;
+      font-size: 16px;
+      font-weight: bold;
+      color: white;
+      background-color: #4CAF50;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+      transition: all 0.3s ease;
+    }
+
+    .ar-button:hover {
+      background-color: #45a049;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 8px rgba(0,0,0,0.4);
+    }
+
+    .ar-button:active {
+      transform: translateY(0);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .ar-button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+
+    #ar-info {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      color: white;
+      background-color: rgba(0,0,0,0.7);
+      padding: 15px;
+      border-radius: 10px;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    #ar-instructions {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      background-color: rgba(0,0,0,0.8);
+      padding: 30px;
+      border-radius: 15px;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      max-width: 80%;
+      display: none;
+    }
+
+    #ar-instructions.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- A-Frame Scene with WebXR AR enabled -->
+  <a-scene
+    webxr-ar="debug: true; overlayElement: #ar-overlay"
+    ar-hit-test
+    ar-light-estimation="debug: true">
+
+    <!-- Camera -->
+    <a-entity camera position="0 1.6 0"></a-entity>
+
+    <!-- Content that will be placed in AR -->
+    <a-box
+      id="ar-box"
+      position="0 0.5 -2"
+      rotation="0 45 0"
+      color="#4CC3D9"
+      shadow
+      visible="false">
+      <a-animation
+        attribute="rotation"
+        to="0 405 0"
+        dur="4000"
+        easing="linear"
+        repeat="indefinite">
+      </a-animation>
+    </a-box>
+
+    <a-sphere
+      id="ar-sphere"
+      position="0.5 1 -2.5"
+      radius="0.3"
+      color="#EF2D5E"
+      shadow
+      visible="false">
+      <a-animation
+        attribute="position"
+        to="0.5 1.5 -2.5"
+        direction="alternate"
+        dur="2000"
+        easing="ease-in-out-sine"
+        repeat="indefinite">
+      </a-animation>
+    </a-sphere>
+
+    <a-cylinder
+      id="ar-cylinder"
+      position="-0.5 0.75 -2"
+      radius="0.2"
+      height="0.5"
+      color="#FFC65D"
+      shadow
+      visible="false">
+    </a-cylinder>
+
+    <!-- Environment lighting (will be updated by light estimation) -->
+    <a-light type="ambient" intensity="0.5"></a-light>
+    <a-light type="directional" intensity="1" position="1 1 1"></a-light>
+
+  </a-scene>
+
+  <!-- DOM Overlay UI -->
+  <div id="ar-overlay">
+    <!-- Info display -->
+    <div id="ar-info">
+      <strong>WebXR AR Demo</strong><br>
+      Status: <span id="status">Initializing...</span>
+    </div>
+
+    <!-- Instructions -->
+    <div id="ar-instructions">
+      <h2>Welcome to AR!</h2>
+      <p>Point your device at a flat surface.</p>
+      <p>Tap to place the 3D objects.</p>
+      <button class="ar-button" onclick="hideInstructions()">Got it!</button>
+    </div>
+
+    <!-- Start AR button -->
+    <div id="ar-ui">
+      <button id="start-ar-btn" class="ar-button" onclick="startAR()">
+        Enter AR
+      </button>
+      <button id="stop-ar-btn" class="ar-button" onclick="stopAR()" style="display: none;">
+        Exit AR
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const sceneEl = document.querySelector('a-scene');
+    const statusEl = document.getElementById('status');
+    const startBtn = document.getElementById('start-ar-btn');
+    const stopBtn = document.getElementById('stop-ar-btn');
+    const instructions = document.getElementById('ar-instructions');
+    const hitTestEl = document.querySelector('[ar-hit-test]');
+
+    // Wait for scene to be ready
+    sceneEl.addEventListener('loaded', () => {
+      statusEl.textContent = 'Scene loaded';
+    });
+
+    // AR ready event
+    sceneEl.addEventListener('ar-ready', (event) => {
+      if (event.detail.supported) {
+        statusEl.textContent = 'AR Ready';
+        startBtn.disabled = false;
+      } else {
+        statusEl.textContent = 'AR not supported';
+        startBtn.disabled = true;
+        startBtn.textContent = 'AR Not Supported';
+      }
+    });
+
+    // AR started event
+    sceneEl.addEventListener('ar-started', () => {
+      statusEl.textContent = 'AR Active';
+      startBtn.style.display = 'none';
+      stopBtn.style.display = 'inline-block';
+      instructions.classList.add('visible');
+      console.log('AR session started!');
+    });
+
+    // AR ended event
+    sceneEl.addEventListener('ar-ended', () => {
+      statusEl.textContent = 'AR Ended';
+      startBtn.style.display = 'inline-block';
+      stopBtn.style.display = 'none';
+      instructions.classList.remove('visible');
+
+      // Hide placed objects
+      document.getElementById('ar-box').setAttribute('visible', false);
+      document.getElementById('ar-sphere').setAttribute('visible', false);
+      document.getElementById('ar-cylinder').setAttribute('visible', false);
+
+      console.log('AR session ended');
+    });
+
+    // AR error event
+    sceneEl.addEventListener('ar-error', (event) => {
+      statusEl.textContent = 'Error: ' + event.detail.message;
+      console.error('AR Error:', event.detail);
+      alert('AR Error: ' + event.detail.message);
+    });
+
+    // Hit test update (when surface is detected)
+    sceneEl.addEventListener('hit-test-update', (event) => {
+      // Surface detected - could update UI here
+    });
+
+    // Object placed event
+    let placementCount = 0;
+    sceneEl.addEventListener('ar-placed', (event) => {
+      console.log('Object placed at:', event.detail.position);
+
+      // Place objects one at a time
+      placementCount++;
+
+      if (placementCount === 1) {
+        // Place box
+        document.getElementById('ar-box').setAttribute('position', event.detail.position);
+        document.getElementById('ar-box').setAttribute('visible', true);
+        statusEl.textContent = 'Box placed! Tap to place sphere.';
+      } else if (placementCount === 2) {
+        // Place sphere
+        const pos = event.detail.position;
+        pos.y += 0.5; // Offset up a bit
+        document.getElementById('ar-sphere').setAttribute('position', pos);
+        document.getElementById('ar-sphere').setAttribute('visible', true);
+        statusEl.textContent = 'Sphere placed! Tap to place cylinder.';
+      } else if (placementCount === 3) {
+        // Place cylinder
+        document.getElementById('ar-cylinder').setAttribute('position', event.detail.position);
+        document.getElementById('ar-cylinder').setAttribute('visible', true);
+        statusEl.textContent = 'All objects placed!';
+      } else {
+        // Keep placing more objects (could add more logic here)
+        statusEl.textContent = 'Tap to place more objects';
+      }
+    });
+
+    // Functions for buttons
+    function startAR() {
+      if (sceneEl.startAR) {
+        placementCount = 0; // Reset
+        sceneEl.startAR();
+      }
+    }
+
+    function stopAR() {
+      if (sceneEl.endAR) {
+        sceneEl.endAR();
+      }
+    }
+
+    function hideInstructions() {
+      instructions.classList.remove('visible');
+    }
+  </script>
+
+</body>
+</html>
